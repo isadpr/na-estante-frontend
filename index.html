@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Na Estante</title>
+  <link rel="icon" type="image/png" href="./assets/book.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="./assets/book.png" alt="Na Estante" class="brand-icon" />
+        <h1 class="brand-title">Na Estante</h1>
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-new-book">+ Novo livro</button>
+    </div>
+  </header>
+
+  <main class="container" id="top">
+    <section class="offline-banner" id="offline-banner" role="alert" hidden>
+      <div>
+        <strong>Servidor offline.</strong>
+        Inicie a API com <code>uv run fastapi dev main.py</code> em <code>backend/na-estante</code>.
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-connection">Tentar novamente</button>
+    </section>
+
+    <nav class="status-tabs" aria-label="Status de leitura">
+      <button type="button" class="status-tab is-active" data-status-tab="all">Todos <span class="tab-count" id="count-all">0</span></button>
+      <button type="button" class="status-tab" data-status-tab="want_to_read">Quero Ler <span class="tab-count" id="count-want_to_read">0</span></button>
+      <button type="button" class="status-tab" data-status-tab="reading">Lendo <span class="tab-count" id="count-reading">0</span></button>
+      <button type="button" class="status-tab" data-status-tab="completed">Concluídos <span class="tab-count" id="count-completed">0</span></button>
+    </nav>
+
+    <section class="filters" aria-label="Filtros">
+      <div class="search-field">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input type="search" id="filter-author" placeholder="Buscar por autor..." autocomplete="off" />
+      </div>
+      <select id="filter-genre" class="filter-select" aria-label="Gênero">
+        <option value="">Todos os gêneros</option>
+      </select>
+      <button type="button" class="btn-fav-filter" id="filter-favorite" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+        </svg>
+        Favoritos
+      </button>
+      <button type="button" class="btn-clear" id="btn-clear-filters" hidden>Limpar</button>
+    </section>
+
+    <p class="results-summary" id="results-summary"></p>
+    <div id="books-container" class="books-grid"></div>
+  </main>
+
+  <dialog id="book-modal" class="dialog" aria-labelledby="book-modal-title">
+    <div class="dialog-header">
+      <h2 id="book-modal-title">Novo livro</h2>
+      <button type="button" class="icon-btn" id="btn-close-book" aria-label="Fechar">✕</button>
+    </div>
+
+    <form id="book-form" class="dialog-body" novalidate>
+      <div class="row-2">
+        <label class="field">
+          <span>Título *</span>
+          <input type="text" id="book-name" maxlength="150" placeholder="Ex.: Dom Casmurro" required />
+        </label>
+        <label class="field">
+          <span>Autor(a)</span>
+          <input type="text" id="book-author" maxlength="120" placeholder="Ex.: Machado de Assis" />
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Status</span>
+        <select id="book-status">
+          <option value="want_to_read">Quero Ler</option>
+          <option value="reading">Lendo</option>
+          <option value="completed">Concluído</option>
+        </select>
+      </label>
+
+      <div class="row-inline">
+        <div class="field" id="form-rating-field">
+          <span>Nota</span>
+          <div class="star-row">
+            <div class="star-picker" id="form-star-picker">
+              <button type="button" class="star-btn" data-star="1" aria-label="1 estrela">★</button>
+              <button type="button" class="star-btn" data-star="2" aria-label="2 estrelas">★</button>
+              <button type="button" class="star-btn" data-star="3" aria-label="3 estrelas">★</button>
+              <button type="button" class="star-btn" data-star="4" aria-label="4 estrelas">★</button>
+              <button type="button" class="star-btn" data-star="5" aria-label="5 estrelas">★</button>
+            </div>
+            <button type="button" class="btn-clear" id="btn-clear-rating" hidden>Limpar</button>
+          </div>
+        </div>
+
+        <button type="button" class="fav-toggle" id="form-favorite-toggle" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+          Favorito
+        </button>
+      </div>
+
+      <div class="field">
+        <span>Gêneros</span>
+        <div class="genres-picker" id="form-genres-picker"></div>
+      </div>
+
+      <label class="field" id="form-review-field">
+        <span>Resenha</span>
+        <textarea id="book-review" rows="3" placeholder="O que achou do livro?"></textarea>
+      </label>
+
+      <p class="form-error" id="book-form-error" hidden></p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-book">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-book">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="detail-drawer" class="dialog drawer" aria-labelledby="drawer-book-title">
+    <div class="dialog-header">
+      <div>
+        <h2 id="drawer-book-title">Carregando…</h2>
+        <p class="drawer-author" id="drawer-book-author"></p>
+      </div>
+      <button type="button" class="icon-btn" id="btn-close-drawer" aria-label="Fechar">✕</button>
+    </div>
+
+    <div class="dialog-body">
+      <div class="drawer-state" id="drawer-state" hidden></div>
+
+      <div id="drawer-content">
+        <div class="drawer-meta" id="drawer-meta">
+          <span class="status-badge" id="drawer-status"></span>
+          <span class="fav-badge" id="drawer-favorite" hidden>♥ Favorito</span>
+          <div id="drawer-stars" hidden></div>
+        </div>
+        <div class="genre-list" id="drawer-genres"></div>
+        <p class="drawer-review" id="drawer-review" hidden></p>
+
+        <hr class="divider" />
+
+        <section class="logs-section">
+          <div class="logs-header">
+            <h3>Diário de leitura</h3>
+            <span class="tab-count" id="logs-count">0</span>
+          </div>
+
+          <form id="reading-log-form" class="log-form" novalidate>
+            <div class="row-2">
+              <label class="field">
+                <span>Data *</span>
+                <input type="date" id="log-date" required />
+              </label>
+              <label class="field">
+                <span>Página *</span>
+                <input type="number" id="log-page" min="0" step="1" placeholder="Ex.: 42" required />
+              </label>
+            </div>
+            <label class="field">
+              <span>Comentário *</span>
+              <textarea id="log-comment" rows="2" maxlength="500" placeholder="Anotação sobre o capítulo..." required></textarea>
+            </label>
+            <p class="form-error" id="log-form-error" hidden></p>
+            <button type="submit" class="btn btn-primary btn-sm" id="btn-add-log">Adicionar registro</button>
+          </form>
+
+          <div id="reading-logs-list" class="logs-list"></div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="delete-modal" class="dialog dialog-sm" aria-labelledby="delete-title">
+    <div class="dialog-header">
+      <h2 id="delete-title">Excluir livro?</h2>
+      <button type="button" class="icon-btn" id="btn-close-delete" aria-label="Fechar">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p class="delete-text">Remover <strong id="delete-book-name"></strong> também apagará o diário de leitura dele.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-delete">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-delete">Excluir</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="./js/api.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
