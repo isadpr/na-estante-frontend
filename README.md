@@ -37,8 +37,14 @@ Com a API rodando em `http://127.0.0.1:8000`:
 
 ## Como rodar localmente
 
-1. Primeiro, suba a API do back-end (no repositório da API, rode `uv sync` e `uv run fastapi dev main.py`) para ela ficar disponível em `http://127.0.0.1:8000`.
-2. Clone este repositório (ou baixe os arquivos).
+1. Primeiro, suba a API do back-end seguindo as instruções do repositório `na-estante-backend` (com `uv` ou `venv` + `pip`) para ela ficar disponível em `http://127.0.0.1:8000`.
+2. Clone este repositório e entre na pasta do projeto:
+
+   ```bash
+   git clone https://github.com/isadpr/na-estante-frontend.git
+   cd na-estante-frontend
+   ```
+
 3. Abra o arquivo `index.html` com duplo clique no navegador.
 
 Se a API não estiver rodando, a tela mostra um aviso com o comando para subir o servidor e um botão para tentar conectar de novo.
